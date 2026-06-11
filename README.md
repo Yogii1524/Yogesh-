@@ -1,53 +1,53 @@
 <div align="center">
 
-# 🧠 Agent OS
+# Agent OS
 
-**Second brain for the company — an AI co-pilot overlay on [Hermes Agent](https://github.com/nousresearch/hermes-agent)**
+**An AI co-pilot overlay on [Hermes Agent](https://github.com/nousresearch/hermes-agent) — the operational second brain for your organisation.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/your-org/agent-os/ci.yml?branch=main&label=harness&style=flat-square)](https://github.com/your-org/agent-os/actions)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/pkg--manager-uv-purple?style=flat-square)](https://github.com/astral-sh/uv)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-*Meeting happens → transcript flows in → agent synthesises → ClickUp task created — automatically.*
+*A meeting concludes → the transcript flows in → the agent synthesises → a ClickUp task is created. Automatically.*
 
 </div>
 
 ---
 
-## 📖 Table of Contents
+## Table of Contents
 
-- [What is Agent OS?](#-what-is-agent-os)
-- [How It Works](#-how-it-works)
-- [Architecture](#️-architecture)
-- [Project Structure](#-project-structure)
-- [Quick Start](#-quick-start)
-- [Development Workflow](#-development-workflow)
-- [Code Tour](#-code-tour)
-- [CI / Harness Reference](#-ci--harness-reference)
-- [Configuration](#️-configuration)
-- [Testing](#-testing)
-- [Deployment](#-deployment)
-- [Governance](#-governance)
-- [Roadmap](#-roadmap)
-- [Team](#-team)
+- [Overview](#overview)
+- [How It Works](#how-it-works)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Quick Start](#quick-start)
+- [Development Workflow](#development-workflow)
+- [Code Tour](#code-tour)
+- [CI / Harness Reference](#ci--harness-reference)
+- [Configuration](#configuration)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Governance](#governance)
+- [Roadmap](#roadmap)
+- [Team](#team)
 
 ---
 
-## 🤖 What is Agent OS?
+## Overview
 
-Agent OS closes the gap between **conversation and action**. Today, a Fathom meeting ends and nothing happens automatically — someone has to write it up, create tasks, assign owners. Agent OS does that in the background.
+Agent OS eliminates the gap between **conversation and action**. When a Fathom meeting ends, nothing happens automatically — someone must write it up, create tasks, and assign owners. Agent OS handles that entirely in the background.
 
-**North-star metric:** team throughput per person at constant quality — velocity up, rework flat.
+**North-star metric:** team throughput per person at constant quality — velocity increases, rework remains flat.
 
-| Track | What it builds | Status |
+| Track | Scope | Status |
 |---|---|---|
-| **Track A** — Co-pilot loop | Fathom transcript → Hermes synthesis → ClickUp task → Slack confirmation | 🔨 Planning |
-| **Track B** — Engineering harness | ADR / PRD / BDD / type / lint / architecture gates on every PR | ✅ Active |
+| **Track A** — Co-pilot loop | Fathom transcript → Hermes synthesis → ClickUp task → Slack confirmation | Planning |
+| **Track B** — Engineering harness | ADR / PRD / BDD / type / lint / architecture gates on every PR | Active |
 
 ---
 
-## ⚙️ How It Works
+## How It Works
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -69,13 +69,13 @@ Agent OS closes the gap between **conversation and action**. Today, a Fathom mee
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**One rule:** `tools/fathom` only **reads**. `clickup/client` is the only place that **writes**. This boundary is enforced by `import-linter` — breaking it fails CI. See [ADR-0001](docs/adr/0001-module-boundaries.md).
+**Architectural rule:** `tools/fathom` is **read-only**. `clickup/client` is the sole **write path**. This boundary is enforced by `import-linter` — any violation fails CI. See [ADR-0001](docs/adr/0001-module-boundaries.md).
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
-### Component boundaries
+### Component Boundaries
 
 ```
 Slack (Hermes gateway)   ──────────────────────────────────────┐
@@ -97,60 +97,60 @@ Fathom API               tools/fathom/client.py                │
                          ClickUp API  ◄─────────────────────────┘
 ```
 
-### Why an overlay repo (not a Hermes fork)?
+### Why an Overlay Repository (not a Hermes Fork)?
 
-Hermes is MIT-licensed and ships actively (~11k commits). Forking means absorbing every upstream update as a merge conflict. Instead, we add only what is ours:
+Hermes is MIT-licensed and under active development (~11k commits). Forking would mean absorbing every upstream update as a merge conflict. Instead, we contribute only what is ours:
 
 ```
-our overlay
-    └── tools/      ← custom Hermes tools
-    └── skills/     ← synthesis skills (agentskills.io-compatible)
-    └── clickup/    ← typed ClickUp client
-    └── docs/adr/   ← architecture decisions
+overlay/
+    ├── tools/      ← custom Hermes tools
+    ├── skills/     ← synthesis skills (agentskills.io-compatible)
+    ├── clickup/    ← typed ClickUp client
+    ├── docs/adr/   ← architecture decisions
     └── deploy/     ← Unraid docker-compose
 ```
 
-Hermes is pulled as a dependency. We never touch its core.
+Hermes is pulled as a dependency. Its core is never modified.
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 agent-os/
 │
-├── 📦 clickup/                     # Typed ClickUp client — ALL writes go here
+├── clickup/                        # Typed ClickUp client — all writes go here
 │   ├── __init__.py
 │   └── client.py                   # ClickUpClient + TaskRef dataclass
 │
-├── 🔧 tools/
-│   └── fathom/                     # Fathom tool — READ ONLY (ADR-0001)
+├── tools/
+│   └── fathom/                     # Fathom tool — read-only (ADR-0001)
 │       ├── __init__.py
 │       └── client.py               # fetch_transcript() → Transcript
 │
-├── 🧠 skills/                      # Hermes skills (synthesis loop)
+├── skills/                         # Hermes synthesis skills
 │   ├── __init__.py
 │   └── meeting_to_task.py          # transcript → structured minutes → ClickUp task
 │
-├── 🧪 tests/                       # pytest suite
+├── tests/                          # pytest suite
 │   ├── test_architecture.py        # architecture contract guard
 │   └── test_specs.py               # spec-presence guard
 │
-├── 🥒 features/                    # BDD Gherkin specs
-│   ├── meeting_to_task.feature     # user-facing behaviour (no DB internals)
+├── features/                       # BDD Gherkin specs
+│   ├── meeting_to_task.feature     # user-facing behaviour
 │   ├── environment.py
 │   └── steps/
 │       └── meeting_to_task_steps.py
 │
-├── 🛠 scripts/                     # Custom harness check scripts
+├── scripts/                        # Custom harness check scripts
 │   ├── check_specs.py              # ADR/PRD required-section linting
 │   └── check_inline_styles.py      # Design-system: no inline styles in UI files
 │
-├── 📚 docs/
+├── docs/
 │   ├── adr/                        # Architecture Decision Records
 │   │   ├── 0000-template.md
 │   │   └── 0001-module-boundaries.md
-│   ├── prd/                        # Product requirements (problem · goal · journey)
+│   ├── prd/                        # Product requirements
 │   ├── design-system/              # UI rules (visual ADRs)
 │   ├── solutions/                  # Documented fixes with YAML front-matter
 │   ├── superpowers/
@@ -158,49 +158,48 @@ agent-os/
 │   │   └── specs/                  # POC design spec
 │   └── team/                       # Roster, assignments, kickoff runbook
 │
-├── 🚢 deploy/                      # docker-compose for Unraid server
+├── deploy/                         # Docker Compose for Unraid server
 │
-├── pyproject.toml                  # Python project + ruff / mypy / import-linter config
+├── pyproject.toml                  # Project config + ruff / mypy / import-linter
 ├── .pre-commit-config.yaml         # Local git-hook chain (mirrors CI)
-├── .github/workflows/ci.yml        # CI — identical checks to pre-commit
-├── .python-version                 # Pinned interpreter (uv reads this)
+├── .github/workflows/ci.yml        # CI harness
+├── .python-version                 # Pinned interpreter (read by uv)
 ├── uv.lock                         # Locked dependency graph
-├── AGENTS.md                       # File-placement contract (humans + agents)
+├── AGENTS.md                       # File-placement contract for humans and agents
 └── .claude/settings.json           # Committed team config for Claude Code
 ```
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
-### 1. Prerequisites
+### Prerequisites
 
-You need **uv** (Python package manager). Install it once:
+**uv** (Python package manager) is required. Install it once:
 
 ```bash
 # macOS
 brew install uv
 
-# Linux / Windows (cross-platform bootstrap)
+# Linux / Windows
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# Verify before continuing — if this errors, stop and fix it first
+# Verify the installation before proceeding
 uv --version
 ```
 
-> **Troubleshooting:** If `uv` is not found after install, see
+> **Troubleshooting:** If `uv` is not found after installation, refer to
 > [`docs/solutions/build-errors/uv-command-not-found-uv-sync-2026-06-08.md`](docs/solutions/build-errors/uv-command-not-found-uv-sync-2026-06-08.md)
 
-You also need **Node.js** (for `npx jscpd` + `markdownlint-cli2` in Track B tasks 10+):
+**Node.js v18+** is also required for `npx jscpd` and `markdownlint-cli2` (Track B, tasks 10+):
 
 ```bash
-node --version   # need v18+
+node --version   # must be v18 or later
 ```
 
-### 2. Clone & setup
+### Clone and Set Up
 
 ```bash
-# Clone
 git clone https://github.com/<org>/agent-os.git
 cd agent-os
 
@@ -211,7 +210,7 @@ uv sync
 uv run pre-commit install
 ```
 
-### 3. Verify the environment is green
+### Verify the Environment
 
 ```bash
 uv run pre-commit run --all-files
@@ -224,64 +223,63 @@ ruff format..............................................................Passed
 ruff lint................................................................Passed
 ```
 
-If you see any failure, fix it before you write your first line of code. The harness is the gate.
+Resolve any failure before writing code. A green harness is the prerequisite for all development.
 
 ---
 
-## 🔄 Development Workflow
+## Development Workflow
 
-### The golden rule
+### The Golden Rule
 
 ```
 one issue  →  one branch  →  one PR  →  Usman reviews & merges
 ```
 
-Never push directly to `main`. Branch protection requires a passing `CI / harness` check before any merge.
+Direct pushes to `main` are not permitted. Branch protection requires a passing `CI / harness` check before any merge is allowed.
 
-### Step-by-step
+### Step-by-Step
 
 ```bash
 # 1. Pick up your task from docs/team/assignments.md
-# 2. Create a branch (use your name + task number)
+# 2. Create a branch using the convention: name/task-number-description
 git checkout -b yogesh/task-14-readme-verification
 
-# 3. Do the work
-# ...edit files...
+# 3. Make your changes
 
-# 4. Run the FULL harness locally before pushing (must be all green)
+# 4. Run the full harness locally before pushing — all checks must pass
 uv run pre-commit run --all-files
 
-# 5. Run tests
+# 5. Run the test suite
 uv run pytest -v
 
-# 6. Commit with a clear message
+# 6. Commit with a descriptive message
 git add .
 git commit -m "docs: add README and final verification (task 14)"
 
-# 7. Push and open PR
+# 7. Push and open a pull request
 git push -u origin HEAD
 gh pr create --fill
 
 # 8. CI must pass. Usman reviews. Merge.
 ```
 
-### Daily standup format (Slack, ~10 min)
+### Daily Standup Format (Slack, ~10 minutes)
 
-Post in the team channel in this exact shape:
+Post in the team channel using this format:
 
 ```
 Task #14 — PR: https://github.com/…/pull/42
-Done: Added README with all sections, quick-start verified on clean machine
+Done: Added README with all sections; quick-start verified on a clean machine
 Blocker: None
 ```
 
 ---
 
-## 🔍 Code Tour
+## Code Tour
 
-### `clickup/client.py` — Typed ClickUp client
+### `clickup/client.py` — Typed ClickUp Client
 
-All ClickUp API access must go through here. No direct HTTP calls anywhere else in the codebase.
+All ClickUp API access must go through this module. No direct HTTP calls are permitted elsewhere in the codebase.
 
 ```python
 """Typed ClickUp client. All ClickUp API access MUST go through this module (ADR-0001)."""
@@ -297,7 +295,7 @@ class TaskRef:
 
 
 class ClickUpClient:
-    """Stub. Real HTTP wiring lands in Track A (Plan 2)."""
+    """Stub. Real HTTP wiring is implemented in Track A (Plan 2)."""
 
     def create_task(self, list_id: str, name: str, description: str) -> TaskRef:
         raise NotImplementedError("Implemented in Track A")
@@ -306,14 +304,14 @@ class ClickUpClient:
         raise NotImplementedError("Implemented in Track A")
 ```
 
-### `tools/fathom/client.py` — Fathom transcript fetcher
+### `tools/fathom/client.py` — Fathom Transcript Fetcher
 
-Returns data only. **Must not** import `clickup` or write to ClickUp. This rule is enforced by `import-linter`.
+Returns data only. Must not import `clickup` or write to ClickUp under any circumstances. This rule is enforced by `import-linter`.
 
 ```python
 """Fathom tool. MUST NOT import clickup or write to ClickUp directly (ADR-0001).
 
-It returns transcript data; the agent acts on it.
+Returns transcript data; the agent is responsible for acting on it.
 """
 
 from __future__ import annotations
@@ -327,18 +325,18 @@ class Transcript:
 
 
 def fetch_transcript(meeting_id: str) -> Transcript:
-    """Stub. Real Fathom API wiring lands in Track A (Plan 2)."""
+    """Stub. Real Fathom API wiring is implemented in Track A (Plan 2)."""
     raise NotImplementedError("Implemented in Track A")
 ```
 
-### `skills/meeting_to_task.py` — Synthesis skill
+### `skills/meeting_to_task.py` — Synthesis Skill
 
-The bridge between transcript and task. Uses the ClickUp client, never raw HTTP.
+The bridge between transcript and task. Uses the typed ClickUp client exclusively — never raw HTTP.
 
 ```python
-"""Synthesis skill: transcript -> structured minutes + task payload.
+"""Synthesis skill: transcript → structured minutes + task payload.
 
-Persists via the typed clickup client, never raw HTTP (ADR-0001).
+Persists via the typed ClickUp client, never raw HTTP (ADR-0001).
 """
 
 from __future__ import annotations
@@ -346,11 +344,11 @@ from clickup.client import ClickUpClient, TaskRef
 
 
 def meeting_to_task(client: ClickUpClient, list_id: str, minutes: str) -> TaskRef:
-    """Stub. Real synthesis lands in Track A (Plan 2)."""
+    """Stub. Real synthesis is implemented in Track A (Plan 2)."""
     raise NotImplementedError("Implemented in Track A")
 ```
 
-### `pyproject.toml` — All tool config in one place
+### `pyproject.toml` — Centralised Tool Configuration
 
 ```toml
 [project]
@@ -386,7 +384,7 @@ files = ["tools", "clickup", "skills", "scripts"]
 root_packages = ["tools", "clickup", "skills"]
 ```
 
-### `.pre-commit-config.yaml` — Git hook chain
+### `.pre-commit-config.yaml` — Git Hook Chain
 
 ```yaml
 repos:
@@ -404,9 +402,9 @@ repos:
         pass_filenames: false
 ```
 
-> Later tasks append hooks for `mypy`, `lint-imports`, `behave`, `check_specs.py`, `jscpd`, `markdownlint`.
+> Subsequent tasks append hooks for `mypy`, `lint-imports`, `behave`, `check_specs.py`, `jscpd`, and `markdownlint`.
 
-### `.github/workflows/ci.yml` — CI harness
+### `.github/workflows/ci.yml` — CI Harness
 
 ```yaml
 name: CI
@@ -427,16 +425,16 @@ jobs:
         run: uv run ruff format --check .
       - name: Ruff lint
         run: uv run ruff check .
-      # Tasks 4-11 append steps here (see plan comments)
+      # Tasks 4–11 append further steps here (see plan comments)
 ```
 
 The job is named `harness` so GitHub branch protection can require `CI / harness` to pass before any merge.
 
 ---
 
-## 🔬 CI / Harness Reference
+## CI / Harness Reference
 
-Every check runs identically in local pre-commit hooks and in CI. Run any check manually:
+Every check runs identically in local pre-commit hooks and in CI. Any check can be run in isolation:
 
 ```bash
 # Formatting
@@ -454,25 +452,25 @@ uv run lint-imports
 # Unit / integration tests
 uv run pytest -v
 
-# BDD acceptance tests (user-facing behaviour only, no DB internals)
+# BDD acceptance tests
 uv run behave
 
-# Spec-presence + required-section lint
+# Spec-presence and required-section linting
 uv run python scripts/check_specs.py
 
 # Design-system: forbid inline styles in UI files
 uv run python scripts/check_inline_styles.py
 
-# Markdown lint (requires Node)
+# Markdown lint (requires Node.js)
 npx markdownlint-cli2 "**/*.md"
 
-# Code duplication check (requires Node)
+# Code duplication check (requires Node.js)
 npx jscpd .
 ```
 
-### Full harness as tasks complete
+### Harness Build-Up by Task
 
-| Task | Check added | Command |
+| Task | Check Added | Command |
 |---|---|---|
 | 3 | Ruff format + lint | `uv run ruff format --check . && uv run ruff check .` |
 | 4 | Mypy strict | `uv run mypy` |
@@ -482,26 +480,26 @@ npx jscpd .
 | 10 | Duplication + markdown | `npx jscpd . && npx markdownlint-cli2 "**/*.md"` |
 | 11 | Inline styles | `uv run python scripts/check_inline_styles.py` |
 | 12 | Pre-commit hooks wired | `uv run pre-commit run --all-files` |
-| 13 | CI workflow complete | push to any PR branch |
+| 13 | CI workflow complete | Push to any PR branch |
 
 **Definition of Done (Plan 1):**
 
 ```bash
-# All three must be green on main before Plan 2 starts
-uv run pre-commit run --all-files   # ✅ all hooks pass
-uv run pytest -v                    # ✅ all tests pass
+# All three must be green on main before Plan 2 begins
+uv run pre-commit run --all-files   # all hooks pass
+uv run pytest -v                    # all tests pass
 
-# Smoke test: a deliberately ADR-violating PR must be REJECTED
-# (i.e. import-linter fires on a tools/ file that imports clickup directly)
+# Smoke test: a deliberately ADR-violating PR must be rejected
+# (import-linter fires on a tools/ file that imports clickup directly)
 ```
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
-### `.claude/settings.json` — Team-shared Claude Code config
+### `.claude/settings.json` — Team-Shared Claude Code Config
 
-Committed to the repo so every developer and agent inherits the same permissions:
+Committed to the repository so every developer and agent inherits identical permissions:
 
 ```json
 {
@@ -518,13 +516,13 @@ Committed to the repo so every developer and agent inherits the same permissions
 }
 ```
 
-> Personal overrides go in `.claude/settings.local.json` — this file is gitignored.
+> Personal overrides belong in `.claude/settings.local.json`, which is gitignored.
 
-### Environment variables
+### Environment Variables
 
 ```bash
-# Copy the example file and fill in your values
 cp .env.example .env
+# Open .env and populate the values for your environment
 ```
 
 ```ini
@@ -535,26 +533,26 @@ HERMES_SLACK_TOKEN=your_slack_bot_token_here
 CLICKUP_LIST_ID=your_default_list_id_here
 ```
 
-> **Never commit `.env`** — it is in `.gitignore`.
+> **Never commit `.env`** — it is explicitly listed in `.gitignore`.
 
 ---
 
-## 🧪 Testing
+## Testing
 
-### Run all tests
+### Run All Tests
 
 ```bash
 uv run pytest -v
 ```
 
-### Run BDD acceptance tests
+### Run BDD Acceptance Tests
 
 ```bash
 uv run behave
 ```
 
 ```gherkin
-# features/meeting_to_task.feature (example)
+# features/meeting_to_task.feature
 Feature: Meeting to task
   As Fenil
   I want to point the co-pilot at a Fathom meeting
@@ -567,7 +565,7 @@ Feature: Meeting to task
     And the agent confirms the task URL in Slack
 ```
 
-### Run type checks
+### Run Type Checks
 
 ```bash
 # Strict mypy across all source packages
@@ -577,16 +575,15 @@ uv run mypy
 uv run mypy skills/meeting_to_task.py
 ```
 
-### Run architecture checks
+### Run Architecture Checks
 
 ```bash
-# Verify all import-linter contracts pass
 uv run lint-imports
 
-# Expected output when ADR-0001 is respected:
+# Output when ADR-0001 is respected:
 # All contracts ok.
 
-# Expected output when violated (e.g. tools/fathom imports clickup):
+# Output when violated (e.g. tools/fathom imports clickup):
 # ✗ tools-must-not-import-clickup
 #   tools.fathom.client imports clickup.client
 #   (See docs/adr/0001-module-boundaries.md)
@@ -594,16 +591,16 @@ uv run lint-imports
 
 ---
 
-## 🚢 Deployment
+## Deployment
 
-The production target is an **Unraid server**. Deployment config lives in `deploy/` (docker-compose).
+The production target is an **Unraid server**. Deployment configuration lives in `deploy/` (Docker Compose).
 
 ```
 deploy/
 └── docker-compose.yml   # Hermes + agent-os overlay on Unraid
 ```
 
-**Deployment is owned by Usman.** Do not deploy to production without his sign-off.
+**Deployment is owned by Usman.** Do not deploy to production without his explicit sign-off.
 
 ```bash
 # On the Unraid server (Usman only)
@@ -615,63 +612,63 @@ docker compose -f deploy/docker-compose.yml logs -f hermes
 
 ---
 
-## 📐 Governance
+## Governance
 
-Before writing or changing any code, check two things:
+Before writing or modifying any code, verify two things:
 
 1. **Is there an ADR that covers this area?** → `docs/adr/`
 2. **Is there a PRD that motivates this work?** → `docs/prd/`
 
-If neither exists, write them first. Code without specs is not merged.
+If neither exists, write them first. Code without supporting specifications is not eligible for merge.
 
 ```
 docs/adr/
-├── 0000-template.md         ← Copy this for every new ADR
-└── 0001-module-boundaries.md ← The boundary rule (tools must not write ClickUp directly)
+├── 0000-template.md              ← Copy for every new ADR
+└── 0001-module-boundaries.md     ← The boundary rule (tools must not write to ClickUp directly)
 
 docs/prd/
-├── 0000-template.md         ← Copy this for every new PRD
-└── poc-meeting-to-task.md   ← The POC user journey
+├── 0000-template.md              ← Copy for every new PRD
+└── poc-meeting-to-task.md        ← The POC user journey
 ```
 
-Architecture rules are encoded as `import-linter` contracts. A violation error message tells you exactly which ADR you are breaking. This makes the governance self-documenting — the code teaches the rule.
+Architecture rules are encoded as `import-linter` contracts. Violation error messages reference the relevant ADR directly, making the governance self-documenting.
 
 ---
 
-## 🗺 Roadmap
+## Roadmap
 
-> Phase 0 (this repo) is the POC — one person, one loop, one list.
+> Phase 0 (this repository) is the proof of concept — one person, one loop, one list.
 
 | Phase | Feature |
 |---|---|
 | **0** | Track A loop + Track B harness (current) |
 | **1** | Multi-instance role agents, CEO orchestrator |
-| **2** | Performance dashboards, gamification, career path metric |
-| **3** | Bootstrap/onboarding wizard, daily check-ins |
+| **2** | Performance dashboards, gamification, career path metrics |
+| **3** | Bootstrap / onboarding wizard, daily check-ins |
 | **4** | Skill intelligence engine, Google Workspace integrations |
 
 Full roadmap context: [`docs/superpowers/specs/2026-06-07-agent-os-poc-design.md`](docs/superpowers/specs/2026-06-07-agent-os-poc-design.md)
 
 ---
 
-## 👥 Team
+## Team
 
-| Person | Role | Track B task |
+| Person | Role | Track B Responsibility |
 |---|---|---|
-| **Usman** | Team lead + DevOps | Tasks 1, 2, 3, 12, 13 — owns the chain |
-| **Manikandan K.B** | Full-stack + Slack workflows | Task 5 (import-linter), Task 7 (PRD template) |
-| **Hirak Parekh** | ML + research integration | Task 9 (BDD) — intern until Jul 6 |
-| **Sajal Mondal** | Java/Spring/typed systems | Task 4 (mypy) |
-| **Pruthvik.J** | Systems reader + implementer | Task 6 (ADR template), Task 11 (design-system stub) |
+| **Usman** | Team Lead & DevOps | Tasks 1, 2, 3, 12, 13 — owns the full harness chain |
+| **Manikandan K.B** | Full-stack & Slack Workflows | Task 5 (import-linter), Task 7 (PRD template) |
+| **Hirak Parekh** | ML & Research Integration | Task 9 (BDD) — intern until 6 Jul |
+| **Sajal Mondal** | Java / Spring / Typed Systems | Task 4 (mypy) |
+| **Pruthvik J.** | Systems Design & Implementation | Task 6 (ADR template), Task 11 (design-system stub) |
 | **Ayush Kumar** | Developer | Tasks 8, 10 (paired with Pruthvik) |
-| **Sudeep C N** | Developer (Google Meet recorder) | Paired on Task 9 (BDD) |
-| **Yogesh K K** | Documentation + verification | **Task 14 — this README + final green-build check** |
+| **Sudeep C N** | Developer (Google Meet Recorder) | Task 9 (BDD, paired with Hirak) |
+| **Yogesh K K** | Documentation & Verification | **Task 14 — this README and final green-build verification** |
 
-**Product owner:** Fenil Parekh · **Tech lead / DevOps:** Usman
+**Product Owner:** Fenil Parekh &nbsp;·&nbsp; **Tech Lead / DevOps:** Usman
 
 ---
 
-## 📎 Quick Links
+## Quick Links
 
 | Resource | Location |
 |---|---|
